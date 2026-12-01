@@ -7,6 +7,14 @@ const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 let modeloAtivo = null;
 
+function obterChaveAPI() {
+  try {
+    return fs.readFileSync('chave.txt', 'utf8').trim();
+  } catch (e) {
+    return (process.env.API_KEY_GROQ || '').trim();
+  }
+}
+
 function reqGroq(metodo, caminho, apiKey, bodyObj, cb) {
   const payload = bodyObj ? JSON.stringify(bodyObj) : '';
   const options = {
@@ -53,6 +61,11 @@ function descobrirModelo(apiKey, cb) {
 }
 
 http.createServer(async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+
   // 1. ROTA DE VOZ NEURAL DE ESTÚDIO (pt-BR-AntonioNeural)
   if (req.method === 'POST' && req.url === '/api/voz') {
     let body = '';
@@ -78,8 +91,7 @@ http.createServer(async (req, res) => {
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
-      let apiKey = '';
-      try { apiKey = fs.readFileSync('chave.txt', 'utf8').trim(); } catch (e) {}
+      const apiKey = obterChaveAPI();
       const { messages } = JSON.parse(body);
 
       descobrirModelo(apiKey, (err, modelId) => {
@@ -105,4 +117,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream' });
     res.end(content);
   });
-}).listen(3000, () => console.log('SERVIDOR STARK + VOZ NEURAL HD ATIVO EM: http://localhost:3000'));
+}).listen(process.env.PORT || 3000, () => console.log('SERVIDOR STARK + VOZ NEURAL ATIVO'));
