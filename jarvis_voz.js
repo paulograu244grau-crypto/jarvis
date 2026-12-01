@@ -27,6 +27,23 @@ function normalizarTexto(txt) {
     .trim();
 }
 
+function obterVozNaturalPT() {
+  const vozes = window.speechSynthesis.getVoices();
+  return (
+    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Antonio') && v.name.includes('Natural')) ||
+    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Antonio')) ||
+    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Google')) ||
+    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Daniel')) ||
+    vozes.find(v => v.lang.includes('pt-BR')) ||
+    vozes.find(v => v.lang.includes('pt'))
+  );
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
 async function falarJarvis(texto) {
   if (audioAtual) { audioAtual.pause(); audioAtual = null; }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -59,17 +76,23 @@ async function falarJarvis(texto) {
   }
 
   if ('speechSynthesis' in window) {
-    const vozes = window.speechSynthesis.getVoices();
-    const vozNatural =
-      vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Antonio')) ||
-      vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Google')) ||
-      vozes.find(v => v.lang.includes('pt'));
-    const fala = new SpeechSynthesisUtterance(textoNatural);
-    fala.lang = 'pt-BR';
-    fala.pitch = 0.92;
-    fala.rate = 1.03;
-    if (vozNatural) fala.voice = vozNatural;
-    window.speechSynthesis.speak(fala);
+    const dispararFala = () => {
+      const voz = obterVozNaturalPT();
+      const fala = new SpeechSynthesisUtterance(textoNatural);
+      fala.lang = 'pt-BR';
+      // Se for voz Google (feminina por padrão), deixa o tom um pouco mais grave e natural
+      const ehGoogle = voz && voz.name.includes('Google');
+      fala.pitch = ehGoogle ? 0.85 : 0.94;
+      fala.rate = 1.04;
+      if (voz) fala.voice = voz;
+      window.speechSynthesis.speak(fala);
+    };
+
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.onvoiceschanged = dispararFala;
+    } else {
+      dispararFala();
+    }
   }
 }
 
