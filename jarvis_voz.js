@@ -29,13 +29,24 @@ function normalizarTexto(txt) {
 
 function obterVozNaturalPT() {
   const vozes = window.speechSynthesis.getVoices();
+  const ptVozes = vozes.filter(v => v.lang.toLowerCase().includes('pt'));
+  // Prioriza vozes masculinas naturais e ignora vozes femininas padrao (Maria/Francisca)
+  const masculinas = ptVozes.filter(v =>
+    !v.name.includes('Maria') &&
+    !v.name.includes('Francisca') &&
+    !v.name.includes('Luciana') &&
+    !v.name.includes('Fernanda') &&
+    !v.name.includes('Thalita')
+  );
+
   return (
-    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Antonio') && v.name.includes('Natural')) ||
-    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Antonio')) ||
-    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Google')) ||
-    vozes.find(v => v.lang.includes('pt-BR') && v.name.includes('Daniel')) ||
-    vozes.find(v => v.lang.includes('pt-BR')) ||
-    vozes.find(v => v.lang.includes('pt'))
+    masculinas.find(v => v.name.includes('Antonio') && v.name.includes('Natural')) ||
+    masculinas.find(v => v.name.includes('Antonio')) ||
+    masculinas.find(v => v.name.includes('Daniel')) ||
+    masculinas.find(v => v.name.includes('Felipe')) ||
+    masculinas.find(v => v.name.includes('Tiago')) ||
+    masculinas.find(v => v.name.includes('Google')) ||
+    ptVozes.shift()
   );
 }
 
@@ -58,6 +69,7 @@ async function falarJarvis(texto) {
     .replace(/Nm/g, 'Newton metros')
     .replace(/[*#_]/g, '');
 
+  // No PC local com servidor.js, usa MP3 neural de estudio
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
     try {
       const res = await fetch('/api/voz', {
@@ -75,15 +87,15 @@ async function falarJarvis(texto) {
     } catch (e) {}
   }
 
+  // No GitHub Pages, aplica voz masculina grave e serena
   if ('speechSynthesis' in window) {
     const dispararFala = () => {
       const voz = obterVozNaturalPT();
       const fala = new SpeechSynthesisUtterance(textoNatural);
       fala.lang = 'pt-BR';
-      // Se for voz Google (feminina por padrão), deixa o tom um pouco mais grave e natural
-      const ehGoogle = voz && voz.name.includes('Google');
-      fala.pitch = ehGoogle ? 0.85 : 0.94;
-      fala.rate = 1.04;
+      const ehMasculinaNativa = voz && (voz.name.includes('Antonio') || voz.name.includes('Daniel') || voz.name.includes('Felipe'));
+      fala.pitch = ehMasculinaNativa ? 0.92 : 0.72; // Ajusta o grave automaticamente se cair em voz padrao
+      fala.rate = 1.02;
       if (voz) fala.voice = voz;
       window.speechSynthesis.speak(fala);
     };
