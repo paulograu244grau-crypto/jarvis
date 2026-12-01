@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>J.A.R.V.I.S. // EXO-SKELETON ARC-01</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Consolas, monospace; }
+  body { background: #01060d; color: #e0f7fa; background-image: radial-gradient(circle at 50% 0%, #071e36 0%, #01060d 80%); padding: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; border: 1px solid #00aacc; background: rgba(3,14,26,0.92); padding: 10px 18px; margin-bottom: 12px; box-shadow: 0 0 20px rgba(0,243,255,0.15); }
+  header h1 { color: #00f3ff; font-size: 1.1rem; letter-spacing: 2px; text-shadow: 0 0 10px #00f3ff; }
+  .badge { border: 1px solid #00f3ff; background: rgba(0,243,255,0.12); color: #00f3ff; padding: 4px 10px; font-size: 0.72rem; }
+  .layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: rgba(4,15,28,0.92); border: 1px solid #007799; padding: 12px; margin-bottom: 12px; }
+  .panel h2 { color: #00f3ff; font-size: 0.82rem; letter-spacing: 1.5px; border-bottom: 1px solid #004455; padding-bottom: 5px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .layers-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; padding: 6px; background: rgba(0,15,30,0.8); border: 1px solid #004455; }
+  button { background: rgba(0,243,255,0.08); color: #00f3ff; border: 1px solid #00aacc; padding: 5px 8px; cursor: pointer; font-size: 0.7rem; transition: 0.2s; }
+  button:hover, button.active { background: #00f3ff; color: #000; font-weight: bold; box-shadow: 0 0 8px #00f3ff; }
+  button.orange { border-color: #ff9d00; color: #ff9d00; }
+  button.orange:hover, button.orange.active { background: #ff9d00; color: #000; box-shadow: 0 0 8px #ff9d00; }
+  #stage3d { width: 100%; height: 520px; background: radial-gradient(circle at center, #082442 0%, #01050a 100%); border: 1px solid #004455; cursor: grab; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #stage2d { display: none; width: 100%; height: 520px; overflow: auto; background: #01050a; text-align: center; }
+  #stage2d img { max-width: 100%; cursor: zoom-in; }
+  .sim-box { background: rgba(0,10,20,0.7); border: 1px solid #ff9d00; padding: 8px; margin-bottom: 8px; }
+  .sim-header { display: flex; justify-content: space-between; color: #ff9d00; font-size: 0.78rem; margin-bottom: 5px; }
+  input[type=range] { width: 100%; accent-color: #ff9d00; cursor: pointer; }
+  .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .t-card { background: rgba(0,243,255,0.05); border: 1px solid #005566; padding: 5px; text-align: center; }
+  .t-val { font-size: 0.9rem; color: #00f3ff; font-weight: bold; }
+  .t-lbl { font-size: 0.6rem; color: #80cbc4; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  th, td { border-bottom: 1px solid #003344; padding: 4px; text-align: left; }
+  th { color: #00f3ff; font-size: 0.66rem; }
+  .total td { color: #ff9d00; font-weight: bold; font-size: 0.85rem; border-top: 2px solid #00f3ff; }
+  #chat-log { height: 135px; overflow-y: auto; background: #01070f; border: 1px solid #004455; padding: 7px; font-size: 0.76rem; margin-bottom: 7px; line-height: 1.35; }
+  .msg-ai { color: #00f3ff; margin-bottom: 5px; }
+  .msg-usr { color: #ff9d00; margin-bottom: 5px; }
+  .chat-bar { display: flex; gap: 5px; }
+  .chat-bar input { flex: 1; background: #020c18; border: 1px solid #00aacc; color: #fff; padding: 6px; font-size: 0.78rem; outline: none; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>J.A.R.V.I.S. // EXO-SKELETON ARC-01-M-150</h1><small>CAD MODULAR POR CAMADAS | ALTURA: 1500mm | CARGA: 200 KG</small></div>
+  <div class="badge">SISTEMA STARK ATIVO</div>
+</header>
+<div class="layout">
+  <div class="panel">
+    <h2><span>PROJEÇÃO CAD 3D & SUBSISTEMAS</span><span style="color:#ff9d00;">ARRASTE PARA GIRAR 360°</span></h2>
+    <div class="layers-bar">
+      <button id="lyrOp" class="active" onclick="toggleLayer('operador', this)">1. OPERADOR</button>
+      <button id="lyrCh" class="active" onclick="toggleLayer('chassi', this)">2. ESQUELETO</button>
+      <button id="lyrMt" class="active" onclick="toggleLayer('motores', this)">3. 6x MOTORES</button>
+      <button id="lyrBt" class="active" onclick="toggleLayer('bateria', this)">4. BATERIA 72V</button>
+      <button id="lyrFi" class="active" onclick="toggleLayer('fiacao', this)">5. FIAÇÃO & SENSORES</button>
+      <button class="orange" onclick="montarPassoAPasso()">MONTAR TUDO (PASSO A PASSO)</button>
+    </div>
+    <div class="toolbar">
+      <button onclick="iniciarEncaixe()">ACOPLAR PEÇAS</button>
+      <button id="bAnim" onclick="testarMov = !testarMov; this.classList.toggle('active')">TESTAR MOVIMENTO</button>
+      <button id="b2d" onclick="alternar2D()">BLUEPRINT (IMG)</button>
+      <button onclick="girar = !girar">GIRAR/PAUSAR</button>
+            <button onclick="ang = 3.1416; girar = false">FRENTE</button>
+      <button onclick="ang = 0; girar = false">COSTAS</button>
+
+    </div>
+    <div id="stage3d"><canvas id="holo"></canvas></div>
+    <div id="stage2d"><img src="blueprint.png" onclick="this.style.transform = this.style.transform ? '' : 'scale(1.8)'"></div>
+  </div>
+  <div>
+    <div class="panel">
+      <h2><span>IA J.A.R.V.I.S. (CHAT & COMANDO DE VOZ)</span><span style="color:#80deea;">BASE RESTRITA</span></h2>
+      <div id="chat-log"><div class="msg-ai"><strong>J.A.R.V.I.S.:</strong> Bancada modular ativa, Senhor. Use os botões numerados de 1 a 5 para ativar cada subsistema por vez ou clique em "Montar Tudo".</div></div>
+      <div class="chat-bar">
+        <input type="text" id="chatInput" placeholder="Ex: 'montar tudo', 'mostrar fiação', 'bateria'..." onkeydown="if(event.key==='Enter') enviarTexto()">
+        <button onclick="enviarTexto()">ENVIAR</button>
+        <button id="btnMic" class="orange" onclick="ouvirVoz()">VOZ</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>SIMULADOR DE CARGA & ORÇAMENTO (BOM)</h2>
+      <div class="sim-box">
+        <div class="sim-header"><span>CARGA: <strong id="pesoTxt">0 KG</strong></span><span id="modoTxt" style="color:#00f3ff;">MODO LIVRE (60 RPM)</span></div>
+        <input type="range" id="sliderPeso" min="0" max="200" value="0" oninput="simular(this.value)">
+        <div class="telemetry">
+          <div class="t-card"><div class="t-val" id="torqueVal">15 Nm</div><div class="t-lbl">TORQUE JUNTA</div></div>
+          <div class="t-card"><div class="t-val" id="rpmVal">60 RPM</div><div class="t-lbl">VELOCIDADE</div></div>
+          <div class="t-card"><div class="t-val" id="kersVal">15%</div><div class="t-lbl">REGENERAÇÃO</div></div>
+        </div>
+      </div>
+      <table>
+        <tr><th>CÓD</th><th>COMPONENTE</th><th>QTD</th><th>CUSTO</th></tr>
+        <tr><td>ACT-01</td><td>Motores Brushless QDD 300 Nm + Redutor</td><td>6x</td><td>R$ 37.500</td></tr>
+        <tr><td>FRM-02</td><td>Hastes Alumínio 7075-T6 + Aço 4130</td><td>1 conj</td><td>R$ 15.000</td></tr>
+        <tr><td>BAT-03</td><td>Bateria Li-Ion 72V 20Ah + Supercapacitores</td><td>1x</td><td>R$ 7.500</td></tr>
+        <tr><td>ESC-04</td><td>Controladores VESC FOC (Regenerativo)</td><td>6x</td><td>R$ 6.250</td></tr>
+        <tr><td>MCU-05</td><td>STM32 + Células de Carga + Sensores IMU</td><td>1 kit</td><td>R$ 5.000</td></tr>
+        <tr><td>BOT-06</td><td>Botas-Chassi Aço Step-In + Trava Dorsal</td><td>1 par</td><td>R$ 8.750</td></tr>
+        <tr><td>HDW-07</td><td>Rolamentos Cônicos, Cintas e Cabos</td><td>1 lote</td><td>R$ 8.000</td></tr>
+        <tr class="total"><td colspan="3">CUSTO TOTAL ESTIMADO DO PROTÓTIPO</td><td>R$ 88.000</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+<script src="motor3d_base.js"></script>
+<script src="motor3d_humano.js"></script>
+<script src="motor3d_render.js"></script>
+<script src="jarvis_dados.js"></script>
+<script src="jarvis.js"></script>
+
+</body>
+</html>
