@@ -1,5 +1,3 @@
-const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
-
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -10,19 +8,28 @@ module.exports = async (req, res) => {
     const { texto } = req.body || {};
     if (!texto) return res.status(400).json({ error: 'Texto vazio' });
 
-    const tts = new MsEdgeTTS();
-    await tts.setMetadata('pt-BR-AntonioNeural', OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-    const { audioStream } = tts.toStream(texto);
+    // Quebra textos longos em blocos de até 180 caracteres para o TTS nunca cortar
+    const partes = texto.match(/.{1,180}(\s|$)/g) || [texto];
+    const buffers = [];
 
-    const chunks = [];
-    for await (const chunk of audioStream) {
-      chunks.push(chunk);
+    for (const parte of partes) {
+      const q = encodeURIComponent(parte.trim());
+      const url = `https://googleapis.com{q}&tl=pt-BR&client=gtx`;
+      const r = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      });
+      if (r.ok) {
+        const arr = await r.arrayBuffer();
+        buffers.push(Buffer.from(arr));
+      }
     }
-    const audioBuffer = Buffer.concat(chunks);
 
+    if (buffers.length === 0) return res.status(502).json({ error: 'Falha ao gerar audio' });
+
+    const audioFinal = Buffer.concat(buffers);
     res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', audioBuffer.length);
-    return res.status(200).send(audioBuffer);
+    res.setHeader('Content-Length', audioFinal.length);
+    return res.status(200).send(audioFinal);
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }

@@ -55,7 +55,7 @@ async function falarJarvis(texto) {
       if (blob.size > 100) {
         const url = URL.createObjectURL(blob);
         audioAtual = new Audio(url);
-        audioAtual.playbackRate = 1.03;
+        audioAtual.playbackRate = 0.96;
         await audioAtual.play();
         return;
       }
