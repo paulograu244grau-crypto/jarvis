@@ -41,7 +41,6 @@ async function falarJarvis(texto) {
     .replace(/Nm/g, 'Newton metros')
     .replace(/[*#_]/g, '');
 
-  // Chama a rota de Voz Neural MP3 de estudio (/api/voz)
   try {
     const res = await fetch('/api/voz', {
       method: 'POST',
@@ -50,14 +49,14 @@ async function falarJarvis(texto) {
     });
     if (res.ok) {
       const blob = await res.blob();
-      audioAtual = new Audio(URL.createObjectURL(blob));
-      audioAtual.playbackRate = 1.04;
-      audioAtual.play();
+      const url = URL.createObjectURL(blob);
+      audioAtual = new Audio(url);
+      audioAtual.playbackRate = 1.03;
+      await audioAtual.play();
       return;
     }
   } catch (e) {}
 
-  // Plano B offline caso o servidor esteja hibernando
   if ('speechSynthesis' in window) {
     const fala = new SpeechSynthesisUtterance(textoNatural);
     fala.lang = 'pt-BR';
