@@ -41,27 +41,16 @@ async function falarJarvis(texto) {
     .replace(/Nm/g, 'Newton metros')
     .replace(/[*#_]/g, '');
 
-  const isLocal = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-  const urlVoz = isLocal ? '/api/voz' : 'https://vercel.app';
-
+  // 1. Voz Masculina Neural Brasileira (Ricardo - Amazon Polly via StreamElements)
   try {
-    const res = await fetch(urlVoz, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texto: textoNatural })
-    });
-    if (res.ok) {
-      const blob = await res.blob();
-      if (blob.size > 100) {
-        const url = URL.createObjectURL(blob);
-        audioAtual = new Audio(url);
-        audioAtual.playbackRate = 0.96;
-        await audioAtual.play();
-        return;
-      }
-    }
+    const urlRicardo = `https://streamelements.com{encodeURIComponent(textoNatural)}`;
+    audioAtual = new Audio(urlRicardo);
+    audioAtual.playbackRate = 1.02;
+    await audioAtual.play();
+    return;
   } catch (e) {}
 
+  // 2. Plano B caso a API externa oscile
   if ('speechSynthesis' in window) {
     const fala = new SpeechSynthesisUtterance(textoNatural);
     fala.lang = 'pt-BR';
