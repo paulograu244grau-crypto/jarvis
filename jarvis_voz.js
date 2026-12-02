@@ -41,19 +41,24 @@ async function falarJarvis(texto) {
     .replace(/Nm/g, 'Newton metros')
     .replace(/[*#_]/g, '');
 
+  const isLocal = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const urlVoz = isLocal ? '/api/voz' : 'https://vercel.app';
+
   try {
-    const res = await fetch('/api/voz', {
+    const res = await fetch(urlVoz, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ texto: textoNatural })
     });
     if (res.ok) {
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      audioAtual = new Audio(url);
-      audioAtual.playbackRate = 1.03;
-      await audioAtual.play();
-      return;
+      if (blob.size > 100) {
+        const url = URL.createObjectURL(blob);
+        audioAtual = new Audio(url);
+        audioAtual.playbackRate = 1.03;
+        await audioAtual.play();
+        return;
+      }
     }
   } catch (e) {}
 

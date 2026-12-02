@@ -14,9 +14,16 @@ module.exports = async (req, res) => {
     await tts.setMetadata('pt-BR-AntonioNeural', OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     const { audioStream } = tts.toStream(texto);
 
+    const chunks = [];
+    for await (const chunk of audioStream) {
+      chunks.push(chunk);
+    }
+    const audioBuffer = Buffer.concat(chunks);
+
     res.setHeader('Content-Type', 'audio/mpeg');
-    audioStream.pipe(res);
+    res.setHeader('Content-Length', audioBuffer.length);
+    return res.status(200).send(audioBuffer);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    return res.status(500).json({ error: e.message });
   }
 };
